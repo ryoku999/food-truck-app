@@ -6,6 +6,7 @@ export const operationEvents = [
   "order-item.status.changed",
   "order.status.changed",
   "table.status.changed",
+  "table-map.changed",
   "print-job.status.changed",
 ] as const;
 export type OperationEvent = (typeof operationEvents)[number];

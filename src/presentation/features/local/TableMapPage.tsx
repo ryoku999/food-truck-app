@@ -31,10 +31,19 @@ export default function TableMapPage() {
   const canChangeStatus = canManage || role === "CASHIER";
   const [area, setArea] = useState("");
   const [inactive, setInactive] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const areas = useDiningAreas();
   const map = useTableMap(area || undefined, inactive && canManage);
   const business = useBusiness();
   const { status } = useLocalActions();
+  const refreshMap = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([map.refetch(), areas.refetch()]);
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const grid = waiter ? "grid gap-3" : "grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-3";
   const currency = business.data?.currencyCode ?? "PEN";
   const money = new Intl.NumberFormat("es-PE", {
@@ -78,10 +87,10 @@ export default function TableMapPage() {
         <Button
           type="button"
           variant="outline"
-          disabled={map.isFetching}
-          onClick={() => void map.refetch()}
+          disabled={refreshing}
+          onClick={() => void refreshMap()}
         >
-          <RefreshCw className={map.isFetching ? "motion-safe:animate-spin" : undefined} aria-hidden="true" />
+          <RefreshCw className={refreshing ? "motion-safe:animate-spin" : undefined} aria-hidden="true" />
           Actualizar
         </Button>
       </div>

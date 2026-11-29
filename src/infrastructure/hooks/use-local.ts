@@ -32,7 +32,6 @@ export const useTableMap = (area: string | undefined, inactive: boolean) =>
     queryKey: [...root, "map", area, inactive],
     queryFn: ({ signal }) => localService.map(area, inactive, signal),
     staleTime: 0,
-    refetchInterval: 15_000,
   });
 export function useLocalActions() {
   const client = useQueryClient();
