@@ -36,6 +36,7 @@ export function useOperationsConnection(): OperationsState {
     const all = () => {
       queue("orders");
       queue("local", "map");
+      queue("local", "dining");
       queue("print-jobs");
       queue("command-print-jobs");
       queue("cashier");
@@ -66,8 +67,12 @@ export function useOperationsConnection(): OperationsState {
           if (payload?.data?.orderId) {
             queue("command-print-jobs", payload.data.orderId);
           }
-        } else if (event === "table.status.changed") queue("local", "map");
-        else {
+        } else if (event === "table.status.changed") {
+          queue("local", "map");
+        } else if (event === "table-map.changed") {
+          queue("local", "map");
+          queue("local", "dining");
+        } else {
           queue("orders");
           queue("local", "map");
           if (event === "order.status.changed" || event === "order.sent")

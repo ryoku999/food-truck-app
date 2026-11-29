@@ -1,5 +1,4 @@
-export type UserRole =
-  "ADMIN" | "MANAGER" | "CASHIER" | "WAITER";
+export type UserRole = "ADMIN" | "MANAGER" | "CASHIER" | "WAITER";
 
 // login request
 export interface LoginReq {
