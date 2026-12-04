@@ -1,3 +1,5 @@
+import type { ProductionFields } from "./local.entity";
+
 export type Named = { id: string; name: string };
 export type CatalogImage = {
   fileId: string;
@@ -8,7 +10,7 @@ export type CatalogImage = {
 };
 export type Category = Named & {
   description: string | null;
-  productionArea: Named | null;
+  productionArea: (Named & Pick<ProductionFields, "code">) | null;
   active: boolean;
   sortOrder: number;
   images: CatalogImage[];
@@ -66,6 +68,7 @@ export type Menu = {
   categories: (Named & {
     description: string | null;
     sortOrder: number;
+    productionArea: Pick<ProductionFields, "code"> | null;
     products: Product[];
   })[];
 };

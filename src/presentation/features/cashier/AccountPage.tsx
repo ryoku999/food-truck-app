@@ -1,5 +1,4 @@
 import { Card, CardContent } from "@/presentation/components/ui/card";
-import { NativeSelect } from "@/presentation/components/ui/native-select";
 import { Input } from "@/presentation/components/ui/input";
 import { Button, buttonVariants } from "@/presentation/components/ui/button";
 import { Textarea } from "@/presentation/components/ui/textarea";
@@ -9,6 +8,7 @@ import { CancelOrderForm } from "./CancelOrderForm";
 import type {
   OrderPayments,
   Payment,
+  PaymentCode,
   ProductSelection,
 } from "@/core/entities/cashier.entity";
 import {
@@ -23,8 +23,9 @@ import { useOrder } from "@/infrastructure/hooks/use-orders";
 import { useAuthStore } from "@/infrastructure/storage/auth-storage";
 import { apiError } from "@/shared/utils/api-error";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Banknote, Calculator, Check, CreditCard, Landmark, Wallet } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { useForm, useWatch, type UseFormRegisterReturn } from "react-hook-form";
 import { Link, useParams } from "react-router-dom";
 import { z } from "zod";
 import { moneyFormatter, orderLabels } from "../waiter/order-labels";
@@ -53,6 +54,53 @@ const labels = {
   CANCELLED: "Anulado",
   REFUNDED: "Reembolsado",
 };
+
+const paymentIcons = {
+  CASH: Banknote,
+  CARD: CreditCard,
+  BANK_TRANSFER: Landmark,
+  OTHER: Wallet,
+};
+
+function PaymentMethodIcon({ code }: { code: PaymentCode }) {
+  if (code === "YAPE" || code === "PLIN") {
+    return (
+      <img
+        alt=""
+        width={32}
+        height={32}
+        className="size-8 object-contain"
+        src={`${import.meta.env.BASE_URL}payment-methods/${code.toLowerCase()}.png`}
+      />
+    );
+  }
+
+  const Icon = paymentIcons[code];
+  return <Icon aria-hidden="true" className="size-7" />;
+}
+
+function PaymentOption({
+  field,
+  value,
+  name,
+  icon,
+}: {
+  field: UseFormRegisterReturn;
+  value: string;
+  name: string;
+  icon: ReactNode;
+}) {
+  return (
+    <label className="relative block">
+      <input type="radio" value={value} className="peer sr-only" {...field} />
+      <span className="flex h-full min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 py-3 text-center text-sm font-medium wrap-anywhere hover:border-primary peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-disabled:cursor-default peer-disabled:opacity-60">
+        {icon}
+        {name}
+      </span>
+      <Check aria-hidden="true" className="absolute top-2 right-2 hidden size-4 text-primary peer-checked:block" />
+    </label>
+  );
+}
 
 function PaymentForm({
   id,
@@ -207,19 +255,22 @@ function PaymentForm({
           Para un pago mixto, registra cada parte por separado y revisa el saldo
           confirmado antes de continuar.
         </p>
-        <label className="grid gap-1">
-          Método
-          <NativeSelect className="w-full" {...register("methodId")}>
-            <option value="">Selecciona un método</option>
+        <fieldset className="min-w-0" disabled={blocked || isSubmitting || methods.isError}>
+          <legend className="mb-2 font-medium">Método de pago</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {methods.data
               ?.filter((item) => item.active)
               .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
+                <PaymentOption
+                  key={item.id}
+                  field={register("methodId")}
+                  value={item.id}
+                  name={item.name}
+                  icon={<PaymentMethodIcon code={item.code} />}
+                />
               ))}
-          </NativeSelect>
-        </label>
+          </div>
+        </fieldset>
         {methods.isError && (
           <p role="alert" className="text-destructive">
             No se pudieron cargar los métodos.
@@ -228,17 +279,20 @@ function PaymentForm({
         {methods.isSuccess && !methods.data.some((item) => item.active) && (
           <p>No hay métodos activos.</p>
         )}
-        <label className="grid gap-1">
-          Turno al que se abonará el pago
-          <NativeSelect className="w-full" {...register("registerId")}>
-            <option value="">Selecciona una caja</option>
+        <fieldset className="min-w-0" disabled={blocked || isSubmitting || registers.isError}>
+          <legend className="mb-2 font-medium">Caja con turno abierto</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {open.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
+              <PaymentOption
+                key={item.id}
+                field={register("registerId")}
+                value={item.id}
+                name={item.name}
+                icon={<Calculator aria-hidden="true" className="size-7" />}
+              />
             ))}
-          </NativeSelect>
-        </label>
+          </div>
+        </fieldset>
         {registers.isError && (
           <p role="alert" className="text-destructive">
             No se pudieron consultar los turnos.
