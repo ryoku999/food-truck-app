@@ -38,6 +38,12 @@ const sendTime = new Intl.DateTimeFormat("es-PE", {
   hourCycle: "h23",
 });
 
+const menuFilters = [
+  { value: "all", label: "Todos" },
+  { value: "KITCHEN", label: "Comidas" },
+  { value: "BAR", label: "Bebidas" },
+] as const;
+
 function OrderMenu({
   order,
   money,
@@ -48,15 +54,21 @@ function OrderMenu({
   close: () => void;
 }) {
   const [search, setSearch] = useState("");
+  const [filter, setFilter] =
+    useState<(typeof menuFilters)[number]["value"]>("all");
   const [product, setProduct] = useState<Product>();
   const menu = useMenu();
   const needle = search.trim().toLocaleLowerCase("es-PE");
   const matches = menu.data?.categories
     .map((category) => ({
       ...category,
-      products: category.products.filter((item) =>
-        item.name.toLocaleLowerCase("es-PE").includes(needle),
-      ),
+      products: category.products.filter((item) => {
+        const area = item.productionArea?.code ?? category.productionArea?.code;
+        return (
+          (filter === "all" || filter === area) &&
+          item.name.toLocaleLowerCase("es-PE").includes(needle)
+        );
+      }),
     }))
     .filter((category) => category.products.length > 0);
   return (
@@ -84,6 +96,24 @@ function OrderMenu({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
+          <div
+            role="group"
+            aria-label="Tipo de producto"
+            className="grid grid-cols-3 gap-2"
+          >
+            {menuFilters.map(({ value, label }) => (
+              <Button
+                key={value}
+                type="button"
+                variant={filter === value ? "default" : "outline"}
+                aria-pressed={filter === value}
+                className="min-h-11 px-2"
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
           {menu.isPending && <p role="status">Cargando carta…</p>}
           {menu.isError && (
             <Alert variant="destructive" role="alert">
@@ -96,7 +126,13 @@ function OrderMenu({
               </Button>
             </Alert>
           )}
-          {matches?.length === 0 && <p>No hay productos para esta búsqueda.</p>}
+          {menu.isSuccess && matches?.length === 0 && (
+            <p role="status">
+              {needle
+                ? "No hay coincidencias con esta búsqueda y filtro."
+                : "No hay productos disponibles en este filtro."}
+            </p>
+          )}
           {matches?.map((category) => (
             <section key={category.id} className="space-y-2">
               <h3 className="font-semibold">{category.name}</h3>
